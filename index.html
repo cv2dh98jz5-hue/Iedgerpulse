@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LedgerPulse Business — Client Records, Ledger & Audit Control</title>
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#1e3a5f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LedgerPulse Biz">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        corp: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            200: '#bcccdc',
+                            600: '#2b507d',
+                            700: '#1e3a5f',
+                            800: '#152a45',
+                            900: '#0f1e33',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f1f5f9; color: #0f172a; }
+        .tabular { font-variant-numeric: tabular-nums; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .fade-in { animation: fadeIn 0.18s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(3px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #statement-print-area, #statement-print-area * { visibility: visible; }
+            #statement-print-area {
+                position: absolute; left: 0; top: 0; width: 100%;
+                padding: 20px; background: #ffffff !important;
+                border: none !important; box-shadow: none !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-sm antialiased">
+
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <div id="login-screen" class="fixed inset-0 z-50 bg-slate-900/95 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <!-- Brand Header -->
+            <div class="bg-corp-700 text-white px-6 py-5 text-center">
+                <div class="w-11 h-11 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center mx-auto mb-2.5">
+                    <i data-lucide="briefcase" class="w-6 h-6 text-sky-200"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight">LedgerPulse Business</h1>
+                <p class="text-xs text-sky-200 mt-0.5">Client Records, Transactions &amp; Audit Control</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                <div id="login-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span id="login-error-text">Invalid User ID or Password.</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">User ID</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="login-userid" required autocomplete="username" placeholder="e.g., admin or staff1" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-corp-700 focus:ring-2 focus:ring-corp-700/15">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter your password" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-corp-700 focus:ring-2 focus:ring-corp-700/15">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 bg-corp-700 hover:bg-corp-800 text-white font-semibold rounded-lg transition-colors shadow-sm flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    Sign In
+                </button>
+
+                <!-- Helper Box for Default Accounts -->
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-600 space-y-1.5">
+                    <div class="font-bold text-slate-700 uppercase tracking-wider text-[10px] flex items-center gap-1">
+                        <i data-lucide="key-round" class="w-3 h-3 text-corp-700"></i> Default Test Accounts
+                    </div>
+                    <div class="grid grid-cols-1 gap-1 font-mono text-[11px]">
+                        <button type="button" onclick="fillLogin('admin','admin123')" class="text-left px-2 py-1 rounded hover:bg-slate-200/70 flex justify-between items-center transition-colors">
+                            <span><strong class="text-corp-700">admin</strong> / admin123</span>
+                            <span class="font-sans text-[10px] font-bold px-1.5 py-0.5 rounded bg-corp-100 text-corp-800">ADMIN</span>
+                        </button>
+                        <button type="button" onclick="fillLogin('staff1','staff123')" class="text-left px-2 py-1 rounded hover:bg-slate-200/70 flex justify-between items-center transition-colors">
+                            <span><strong class="text-slate-800">staff1</strong> / staff123</span>
+                            <span class="font-sans text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">STAFF</span>
+                        </button>
+                        <button type="button" onclick="fillLogin('staff2','staff123')" class="text-left px-2 py-1 rounded hover:bg-slate-200/70 flex justify-between items-center transition-colors">
+                            <span><strong class="text-slate-800">staff2</strong> / staff123</span>
+                            <span class="font-sans text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">STAFF</span>
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-slate-400">Tap any account above to auto-fill. All records stay offline in localStorage.</p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+    <div id="app-shell" class="hidden flex-1 flex flex-col">
+
+        <!-- Enterprise Slate-Blue Header & Navigation Ribbon -->
+        <header class="bg-corp-700 text-white sticky top-0 z-40 shadow-md no-print">
+            <div class="max-w-[1440px] mx-auto px-3 sm:px-5">
+                <!-- Top Bar -->
+                <div class="flex items-center justify-between h-12 border-b border-white/10 gap-2">
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <div class="w-7 h-7 rounded bg-white/15 border border-white/25 flex items-center justify-center">
+                            <i data-lucide="briefcase" class="w-4 h-4 text-sky-200"></i>
+                        </div>
+                        <div class="leading-none">
+                            <span class="font-bold tracking-tight text-sm sm:text-base">LedgerPulse Business</span>
+                            <span class="hidden md:inline-block ml-2 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-400/20 text-sky-100 border border-sky-300/20">RBAC + Audit</span>
+                        </div>
+                    </div>
+
+                    <!-- Logged-in User Info & Logout -->
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <div class="hidden sm:flex items-center gap-1.5 text-[11px] text-sky-100 bg-white/10 px-2.5 py-1 rounded border border-white/15">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-sky-300"></i>
+                            <span id="header-date" class="font-semibold text-white"></span>
+                        </div>
+
+                        <div class="flex items-center gap-2 bg-corp-800/80 border border-white/15 rounded px-2.5 py-1">
+                            <div class="text-right leading-tight">
+                                <div class="text-xs font-semibold text-white flex items-center gap-1.5">
+                                    <span id="header-user-name">User</span>
+                                    <span id="header-role-badge" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-400 text-slate-900">ADMIN</span>
+                                </div>
+                                <div class="text-[10px] text-sky-200 font-mono">ID: <span id="header-user-id">admin</span></div>
+                            </div>
+                        </div>
+
+                        <button onclick="handleLogout()" title="Sign Out" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-white/10 hover:bg-rose-600 border border-white/20 rounded transition-colors">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Logout</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Module Navigation Ribbon -->
+                <nav class="flex items-center gap-1 overflow-x-auto py-1.5 text-xs font-medium">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-tab px-3 py-1.5 rounded flex items-center gap-1.5 whitespace-nowrap bg-white text-corp-800 shadow-sm">
+                        <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Dashboard
+                    </button>
+                    <button onclick="switchTab('clients')" id="nav-clients" class="nav-tab px-3 py-1.5 rounded flex items-center gap-1.5 whitespace-nowrap text-sky-100 hover:bg-white/10">
+                        <i data-lucide="users" class="w-3.5 h-3.5"></i> Clients
+                    </button>
+                    <button onclick="switchTab('transactions')" id="nav-transactions" class="nav-tab px-3 py-1.5 rounded flex items-center gap-1.5 whitespace-nowrap text-sky-100 hover:bg-white/10">
+                        <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Transactions (Daybook)
+                    </button>
+                    <button onclick="switchTab('updates')" id="nav-updates" class="nav-tab px-3 py-1.5 rounded flex items-center gap-1.5 whitespace-nowrap text-sky-100 hover:bg-white/10">
+                        <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> Daily Updates
+                    </button>
+                    <button onclick="switchTab('audit')" id="nav-audit" class="nav-tab px-3 py-1.5 rounded flex items-center gap-1.5 whitespace-nowrap text-sky-100 hover:bg-white/10">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> <span id="nav-audit-label">Audit Log</span>
+                    </button>
+                    <button onclick="switchTab('admin')" id="nav-admin" class="nav-tab hidden px-3 py-1.5 rounded flex items-center gap-1.5 whitespace-nowrap text-sky-100 hover:bg-white/10">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i> Users &amp; Admin
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Role Info / Sample Data Strip -->
+        <div id="role-strip" class="bg-slate-200/70 border-b border-slate-300 px-4 py-1.5 text-[11px] text-slate-700 no-print">
+            <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+                <span id="role-strip-text" class="flex items-center gap-1.5 font-medium"></span>
+                <span id="sample-clear-wrap" class="hidden">
+                    <button onclick="confirmClearSampleData()" class="font-semibold text-corp-700 hover:underline">Clear Sample Data</button>
+                </span>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-4 space-y-4 no-print">
+
+            <!-- Persistent KPI Summary Strip -->
+            <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                <div class="bg-white border border-slate-300 rounded p-3 shadow-sm">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Clients</div>
+                    <div id="kpi-clients" class="text-lg font-bold text-slate-900 mt-0.5 tabular">0</div>
+                    <div class="text-[10px] text-slate-400">Active &amp; leads</div>
+                </div>
+                <div class="bg-white border border-slate-300 rounded p-3 shadow-sm">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Billed</div>
+                    <div id="kpi-billed" class="text-lg font-bold text-slate-900 mt-0.5 tabular">Rs. 0.00</div>
+                    <div class="text-[10px] text-slate-400">Invoices &amp; opening</div>
+                </div>
+                <div class="bg-white border border-slate-300 rounded p-3 shadow-sm">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Total Received</div>
+                    <div id="kpi-received" class="text-lg font-bold text-emerald-700 mt-0.5 tabular">Rs. 0.00</div>
+                    <div class="text-[10px] text-slate-400">Payments &amp; advances</div>
+                </div>
+                <div class="bg-white border border-slate-300 rounded p-3 shadow-sm border-l-4 border-l-amber-500">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Outstanding Due</div>
+                    <div id="kpi-due" class="text-lg font-bold text-amber-700 mt-0.5 tabular">Rs. 0.00</div>
+                    <div class="text-[10px] text-slate-400">Net receivable</div>
+                </div>
+                <div class="bg-white border border-slate-300 rounded p-3 shadow-sm col-span-2 md:col-span-1">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-corp-700">Today's Entries</div>
+                    <div id="kpi-today" class="text-lg font-bold text-corp-700 mt-0.5 tabular">0</div>
+                    <div class="text-[10px] text-slate-400">Txns + daily updates</div>
+                </div>
+            </section>
+
+            <!-- Quick Action Toolbar -->
+            <section class="bg-white border border-slate-300 rounded p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-corp-700"></i>
+                    Quick Actions
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openClientModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-corp-800 bg-corp-50 hover:bg-corp-100 border border-corp-200 rounded transition-colors">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add Client
+                    </button>
+                    <button onclick="openTxModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded transition-colors shadow-sm">
+                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Record Transaction
+                    </button>
+                    <button onclick="openUpdateModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-corp-700 hover:bg-corp-800 rounded transition-colors shadow-sm">
+                        <i data-lucide="pen-line" class="w-3.5 h-3.5"></i> Log Daily Update
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== MODULE: DASHBOARD ==================== -->
+            <section id="tab-dashboard" class="tab-view space-y-4 fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <!-- Top Outstanding Clients -->
+                    <div class="lg:col-span-2 bg-white border border-slate-300 rounded shadow-sm overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-corp-800 flex items-center gap-1.5">
+                                <i data-lucide="users" class="w-4 h-4 text-corp-600"></i> Client Accounts Snapshot
+                            </h2>
+                            <button onclick="switchTab('clients')" class="text-[11px] font-semibold text-corp-700 hover:underline">View All →</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                        <th class="py-2 px-3">Client</th>
+                                        <th class="py-2 px-3">Status</th>
+                                        <th class="py-2 px-3 text-right">Billed</th>
+                                        <th class="py-2 px-3 text-right">Paid</th>
+                                        <th class="py-2 px-3 text-right">Net Balance</th>
+                                        <th class="py-2 px-3 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dash-clients-tbody" class="divide-y divide-slate-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Recent System Activity Feed -->
+                    <div class="bg-white border border-slate-300 rounded shadow-sm overflow-hidden flex flex-col">
+                        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-corp-800 flex items-center gap-1.5">
+                                <i data-lucide="activity" class="w-4 h-4 text-corp-600"></i> Recent Activity
+                            </h2>
+                            <button onclick="switchTab('audit')" class="text-[11px] font-semibold text-corp-700 hover:underline">Full Log →</button>
+                        </div>
+                        <div id="dash-audit-feed" class="divide-y divide-slate-200 max-h-[340px] overflow-y-auto flex-1"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== MODULE: CLIENTS ==================== -->
+            <section id="tab-clients" class="tab-view hidden space-y-3 fade-in">
+                <div class="bg-white border border-slate-300 rounded shadow-sm overflow-hidden">
+                    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-corp-800">Client Records Directory</h2>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="client-search" oninput="renderClients()" placeholder="Search name, company, phone..." class="text-xs bg-white border border-slate-300 rounded px-2.5 py-1.5 w-52 focus:outline-none focus:border-corp-700">
+                            <select id="client-status-filter" onchange="renderClients()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none focus:border-corp-700">
+                                <option value="ALL">All Statuses</option>
+                                <option value="Active">Active</option>
+                                <option value="Lead">Lead</option>
+                                <option value="Follow-up">Follow-up</option>
+                                <option value="Inactive">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Client / Company</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Contact</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Status</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200 text-right">Opening</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200 text-right">Total Billed</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200 text-right">Total Paid</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200 text-right">Net Balance</th>
+                                    <th class="py-2.5 px-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clients-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== MODULE: TRANSACTIONS (DAYBOOK) ==================== -->
+            <section id="tab-transactions" class="tab-view hidden space-y-3 fade-in">
+                <div class="bg-white border border-slate-300 rounded shadow-sm overflow-hidden">
+                    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-corp-800">Client Transactions (Daybook)</h2>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="tx-search" oninput="renderTransactions()" placeholder="Search ref #, notes..." class="text-xs bg-white border border-slate-300 rounded px-2.5 py-1.5 w-40 focus:outline-none focus:border-corp-700">
+                            <select id="tx-filter-client" onchange="renderTransactions()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none">
+                                <option value="ALL">All Clients</option>
+                            </select>
+                            <select id="tx-filter-type" onchange="renderTransactions()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none">
+                                <option value="ALL">All Types</option>
+                                <option value="Invoice / Charge">Invoice / Charge</option>
+                                <option value="Payment Received">Payment Received</option>
+                                <option value="Advance / Deposit">Advance / Deposit</option>
+                                <option value="Refund / Credit">Refund / Credit</option>
+                                <option value="Expense on Behalf">Expense on Behalf</option>
+                            </select>
+                            <select id="tx-filter-method" onchange="renderTransactions()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none">
+                                <option value="ALL">All Methods</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                                <option value="eSewa">eSewa</option>
+                                <option value="Khalti">Khalti</option>
+                                <option value="Card">Card</option>
+                                <option value="Cheque">Cheque</option>
+                            </select>
+                            <select id="tx-filter-user" onchange="renderTransactions()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none">
+                                <option value="ALL">All Users</option>
+                            </select>
+                            <input type="date" id="tx-filter-date" onchange="renderTransactions()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none">
+                            <button onclick="clearTxFilters()" class="text-[11px] font-semibold text-corp-700 hover:underline px-1">Reset</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Date</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Client</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Type</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Ref #</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Method</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200 text-right">Amount</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Recorded By</th>
+                                    <th class="py-2.5 px-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tx-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== MODULE: DAILY UPDATES ==================== -->
+            <section id="tab-updates" class="tab-view hidden space-y-3 fade-in">
+                <div class="bg-white border border-slate-300 rounded shadow-sm overflow-hidden">
+                    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-corp-800">Daily Client Updates &amp; Follow-ups</h2>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="upd-search" oninput="renderUpdates()" placeholder="Search note or client..." class="text-xs bg-white border border-slate-300 rounded px-2.5 py-1.5 w-48 focus:outline-none focus:border-corp-700">
+                            <select id="upd-filter-type" onchange="renderUpdates()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none">
+                                <option value="ALL">All Types</option>
+                                <option value="Call">Call</option>
+                                <option value="Meeting">Meeting</option>
+                                <option value="Delivery">Delivery</option>
+                                <option value="Follow-up">Follow-up</option>
+                                <option value="Note">Note</option>
+                            </select>
+                            <input type="date" id="upd-filter-date" onchange="renderUpdates()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none">
+                            <button onclick="document.getElementById('upd-filter-date').value=''; renderUpdates();" class="text-[11px] font-semibold text-corp-700 hover:underline">All Dates</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Date</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Client</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Type</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Update Details</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Next Follow-up</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Logged By</th>
+                                    <th class="py-2.5 px-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="updates-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== MODULE: AUDIT LOG ==================== -->
+            <section id="tab-audit" class="tab-view hidden space-y-3 fade-in">
+                <div class="bg-white border border-slate-300 rounded shadow-sm overflow-hidden">
+                    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 id="audit-heading" class="text-xs font-bold uppercase tracking-wider text-corp-800">Immutable System Audit Log</h2>
+                            <p id="audit-sub" class="text-[10px] text-slate-500">Records every login, logout, client, transaction, update, user, and backup action.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="audit-search" oninput="renderAudit()" placeholder="Search details..." class="text-xs bg-white border border-slate-300 rounded px-2.5 py-1.5 w-44 focus:outline-none focus:border-corp-700">
+                            <select id="audit-filter-user" onchange="renderAudit()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none">
+                                <option value="ALL">All Users</option>
+                            </select>
+                            <select id="audit-filter-action" onchange="renderAudit()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none">
+                                <option value="ALL">All Actions</option>
+                                <option value="LOGIN">Login / Logout</option>
+                                <option value="CLIENT">Client Changes</option>
+                                <option value="TRANSACTION">Transaction Changes</option>
+                                <option value="UPDATE">Daily Updates</option>
+                                <option value="USER">User Management</option>
+                                <option value="DATA">Export / Restore</option>
+                            </select>
+                            <input type="date" id="audit-filter-date" onchange="renderAudit()" class="text-xs bg-white border border-slate-300 rounded px-2 py-1.5 focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Timestamp</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">User ID / Name</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Role</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Action</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Entity</th>
+                                    <th class="py-2.5 px-3">Summary / Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== MODULE: USERS & ADMIN (ADMIN ONLY) ==================== -->
+            <section id="tab-admin" class="tab-view hidden space-y-4 fade-in">
+                <!-- User Management Card -->
+                <div class="bg-white border border-slate-300 rounded shadow-sm overflow-hidden">
+                    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <div>
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-corp-800">User Accounts &amp; Role Management</h2>
+                            <p class="text-[10px] text-slate-500">Admin-only control over Staff &amp; Admin login credentials and status.</p>
+                        </div>
+                        <button onclick="openUserModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-corp-700 hover:bg-corp-800 rounded">
+                            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add User
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                    <th class="py-2.5 px-3 border-r border-slate-200">User ID</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Full Name</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Role</th>
+                                    <th class="py-2.5 px-3 border-r border-slate-200">Status</th>
+                                    <th class="py-2.5 px-3 text-right">Admin Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Data Backup & System Tools -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white border border-slate-300 rounded shadow-sm p-4 space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-corp-800 border-b border-slate-200 pb-2">CSV Exports</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="exportClientsCSV()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i> Export Clients CSV
+                            </button>
+                            <button onclick="exportTransactionsCSV()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-sky-600"></i> Export Transactions CSV
+                            </button>
+                            <button onclick="exportAuditCSV()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded flex items-center gap-1.5">
+                                <i data-lucide="shield" class="w-3.5 h-3.5 text-corp-700"></i> Export Audit Log CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-300 rounded shadow-sm p-4 space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-corp-800 border-b border-slate-200 pb-2">JSON Backup, Restore &amp; Reset</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="exportJSONBackup()" class="px-3 py-1.5 text-xs font-semibold bg-corp-700 hover:bg-corp-800 text-white rounded flex items-center gap-1.5">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Download JSON Backup
+                            </button>
+                            <button onclick="document.getElementById('json-restore-input').click()" class="px-3 py-1.5 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded flex items-center gap-1.5">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore JSON Backup
+                            </button>
+                            <input type="file" id="json-restore-input" accept=".json" class="hidden" onchange="handleJSONRestore(event)">
+                            <button onclick="confirmClearSampleData()" class="px-3 py-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded flex items-center gap-1.5">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear Business Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white border-t border-slate-300 py-2.5 px-4 mt-6 no-print">
+            <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row justify-between items-center gap-1 text-[11px] text-slate-500">
+                <span>LedgerPulse Business — Client Records, Daybook &amp; RBAC Audit System</span>
+                <span class="flex items-center gap-1.5 text-emerald-700 font-medium">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Offline-first localStorage persistence
+                </span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- MODAL: Add / Edit Client -->
+    <div id="client-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 no-print">
+        <div class="bg-white rounded-lg border border-slate-300 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-4 py-2.5 bg-corp-700 text-white flex items-center justify-between">
+                <h3 id="client-modal-title" class="text-xs font-bold uppercase tracking-wider">Add New Client</h3>
+                <button onclick="closeModal('client-modal')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="client-form" onsubmit="handleClientSubmit(event)" class="p-4 space-y-3 text-xs">
+                <input type="hidden" id="client-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Client Name *</label>
+                        <input type="text" id="client-name" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Company / Business</label>
+                        <input type="text" id="client-company" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Phone Number</label>
+                        <input type="tel" id="client-phone" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Email</label>
+                        <input type="email" id="client-email" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Status *</label>
+                        <select id="client-status" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                            <option value="Active">Active</option>
+                            <option value="Lead">Lead</option>
+                            <option value="Follow-up">Follow-up</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Opening Balance (Rs.)</label>
+                        <input type="number" step="0.01" id="client-opening" value="0" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Notes</label>
+                    <textarea id="client-notes" rows="2" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700 resize-none"></textarea>
+                </div>
+                <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('client-modal')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded">Cancel</button>
+                    <button type="submit" class="px-4 py-1.5 bg-corp-700 hover:bg-corp-800 text-white font-semibold rounded">Save Client</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Add / Edit Transaction -->
+    <div id="tx-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 no-print">
+        <div class="bg-white rounded-lg border border-slate-300 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-4 py-2.5 bg-emerald-800 text-white flex items-center justify-between">
+                <h3 id="tx-modal-title" class="text-xs font-bold uppercase tracking-wider">Record Transaction</h3>
+                <button onclick="closeModal('tx-modal')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="tx-form" onsubmit="handleTxSubmit(event)" class="p-4 space-y-3 text-xs">
+                <input type="hidden" id="tx-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Date *</label>
+                        <input type="date" id="tx-date" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-emerald-700">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Client *</label>
+                        <select id="tx-client-id" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-emerald-700"></select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Transaction Type *</label>
+                        <select id="tx-type" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-emerald-700">
+                            <option value="Invoice / Charge">Invoice / Charge (Debit)</option>
+                            <option value="Payment Received">Payment Received (Credit)</option>
+                            <option value="Advance / Deposit">Advance / Deposit (Credit)</option>
+                            <option value="Refund / Credit">Refund / Credit (Credit)</option>
+                            <option value="Expense on Behalf">Expense on Behalf (Debit)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Amount (Rs.) *</label>
+                        <input type="number" step="0.01" min="0.01" id="tx-amount" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-emerald-700">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Payment Method</label>
+                        <select id="tx-method" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-emerald-700">
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Cash">Cash</option>
+                            <option value="eSewa">eSewa</option>
+                            <option value="Khalti">Khalti</option>
+                            <option value="Card">Card</option>
+                            <option value="Cheque">Cheque</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Reference / Invoice #</label>
+                        <input type="text" id="tx-ref" placeholder="e.g., INV-1005" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-emerald-700">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Notes</label>
+                    <input type="text" id="tx-notes" placeholder="Optional details..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-emerald-700">
+                </div>
+                <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('tx-modal')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded">Cancel</button>
+                    <button type="submit" class="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded">Save Transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Log Daily Update -->
+    <div id="update-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 no-print">
+        <div class="bg-white rounded-lg border border-slate-300 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-4 py-2.5 bg-corp-700 text-white flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider">Log Daily Client Update</h3>
+                <button onclick="closeModal('update-modal')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="update-form" onsubmit="handleUpdateSubmit(event)" class="p-4 space-y-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Date *</label>
+                        <input type="date" id="upd-date" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Client *</label>
+                        <select id="upd-client-id" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700"></select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Activity Type *</label>
+                        <select id="upd-type" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                            <option value="Call">Call</option>
+                            <option value="Meeting">Meeting</option>
+                            <option value="Delivery">Delivery</option>
+                            <option value="Follow-up">Follow-up</option>
+                            <option value="Note">Note</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Next Follow-up Date</label>
+                        <input type="date" id="upd-followup" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Update Details *</label>
+                    <textarea id="upd-notes" rows="3" required placeholder="What happened with the client today?" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700 resize-none"></textarea>
+                </div>
+                <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('update-modal')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded">Cancel</button>
+                    <button type="submit" class="px-4 py-1.5 bg-corp-700 hover:bg-corp-800 text-white font-semibold rounded">Save Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Add User (Admin Only) -->
+    <div id="user-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 no-print">
+        <div class="bg-white rounded-lg border border-slate-300 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-4 py-2.5 bg-corp-700 text-white flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider">Create User Account</h3>
+                <button onclick="closeModal('user-modal')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="user-form" onsubmit="handleUserSubmit(event)" class="p-4 space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">User ID (Login Username) *</label>
+                    <input type="text" id="usr-id" required placeholder="e.g., staff3" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-mono focus:outline-none focus:border-corp-700">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Full Name *</label>
+                    <input type="text" id="usr-name" required placeholder="e.g., Rohan Gurung" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Password *</label>
+                        <input type="text" id="usr-pass" required placeholder="Min 4 chars" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Role *</label>
+                        <select id="usr-role" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                            <option value="Staff">Staff</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('user-modal')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded">Cancel</button>
+                    <button type="submit" class="px-4 py-1.5 bg-corp-700 hover:bg-corp-800 text-white font-semibold rounded">Create User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Reset Password (Admin Only) -->
+    <div id="reset-pass-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 no-print">
+        <div class="bg-white rounded-lg border border-slate-300 shadow-2xl w-full max-w-sm overflow-hidden">
+            <div class="px-4 py-2.5 bg-corp-700 text-white flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider">Reset Password</h3>
+                <button onclick="closeModal('reset-pass-modal')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="handleResetPassword(event)" class="p-4 space-y-3 text-xs">
+                <input type="hidden" id="rp-userid">
+                <p class="text-slate-600">Set a new password for <strong id="rp-username" class="text-slate-900"></strong>:</p>
+                <input type="text" id="rp-newpass" required placeholder="New password" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:outline-none focus:border-corp-700">
+                <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('reset-pass-modal')" class="px-3 py-1.5 bg-slate-100 rounded font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-1.5 bg-corp-700 text-white rounded font-semibold">Update Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Printable Client Statement -->
+    <div id="statement-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 p-4">
+        <div class="flex items-start justify-center min-h-full py-4">
+            <div id="statement-print-area" class="bg-white rounded-lg border border-slate-300 shadow-2xl w-full max-w-4xl p-5 sm:p-7 space-y-5">
+                <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-corp-700 pb-4">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-widest text-corp-700">LedgerPulse Business • Client Statement</div>
+                        <h2 id="stmt-name" class="text-xl font-bold text-slate-900 mt-1"></h2>
+                        <p id="stmt-meta" class="text-xs text-slate-600 mt-0.5"></p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] text-slate-400 uppercase font-semibold">Generated On</div>
+                        <div id="stmt-date" class="text-xs font-bold text-slate-800"></div>
+                        <div class="mt-3 flex items-center justify-end gap-2 no-print">
+                            <button onclick="openTxModal(null, activeStmtClientId)" class="px-2.5 py-1 text-xs font-semibold bg-emerald-700 text-white rounded hover:bg-emerald-800">+ Transaction</button>
+                            <button onclick="openUpdateModal(activeStmtClientId)" class="px-2.5 py-1 text-xs font-semibold bg-corp-700 text-white rounded hover:bg-corp-800">+ Update</button>
+                            <button onclick="window.print()" class="px-2.5 py-1 text-xs font-semibold bg-slate-200 text-slate-800 rounded hover:bg-slate-300 flex items-center gap-1">
+                                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                            </button>
+                            <button onclick="closeModal('statement-modal'); activeStmtClientId = null;" class="p-1 text-slate-400 hover:text-slate-700 rounded hover:bg-slate-100">
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 text-xs">
+                    <div class="bg-slate-50 border border-slate-200 rounded p-3">
+                        <div class="text-[10px] font-bold uppercase text-slate-500">Total Billed (Debit)</div>
+                        <div id="stmt-billed" class="text-base font-bold text-slate-900 mt-0.5 tabular">Rs. 0.00</div>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded p-3">
+                        <div class="text-[10px] font-bold uppercase text-emerald-700">Total Paid (Credit)</div>
+                        <div id="stmt-paid" class="text-base font-bold text-emerald-700 mt-0.5 tabular">Rs. 0.00</div>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded p-3">
+                        <div class="text-[10px] font-bold uppercase text-amber-800">Net Balance Due</div>
+                        <div id="stmt-balance" class="text-base font-bold text-amber-800 mt-0.5 tabular">Rs. 0.00</div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-300 rounded">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-300 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                <th class="py-2 px-3">Date</th>
+                                <th class="py-2 px-3">Type / Details</th>
+                                <th class="py-2 px-3">Ref #</th>
+                                <th class="py-2 px-3">By</th>
+                                <th class="py-2 px-3 text-right">Debit</th>
+                                <th class="py-2 px-3 text-right">Credit</th>
+                                <th class="py-2 px-3 text-right">Running Bal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stmt-tbody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 no-print">
+        <div class="bg-white rounded-lg border border-slate-300 shadow-xl w-full max-w-sm p-5 text-center">
+            <div class="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-2.5">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <h3 id="confirm-title" class="text-sm font-bold text-slate-900">Confirm Action</h3>
+            <p id="confirm-msg" class="text-xs text-slate-500 mt-1">Are you sure?</p>
+            <div class="mt-4 flex gap-2">
+                <button onclick="closeModal('confirm-modal')" class="flex-1 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded">Cancel</button>
+                <button id="confirm-ok-btn" class="flex-1 py-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-4 right-4 z-[70] bg-corp-900 text-white text-xs font-medium px-4 py-2.5 rounded shadow-lg flex items-center gap-2 no-print">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">Saved</span>
+    </div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        const STORAGE_KEY = 'ledgerpulse_business_rbac_v1';
+        const SESSION_KEY = 'ledgerpulse_business_session_v1';
+        const DEBIT_TYPES = ['Invoice / Charge', 'Expense on Behalf'];
+
+        let data = {
+            hasSampleData: false,
+            users: [],
+            clients: [],
+            transactions: [],
+            updates: [],
+            auditLog: []
+        };
+        let currentUser = null;
+        let activeStmtClientId = null;
+
+        function todayStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function nowTimestamp() {
+            const d = new Date();
+            return `${todayStr()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+        }
+
+        function money(v) {
+            const n = Number(v) || 0;
+            return 'Rs. ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function esc(s) {
+            return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+        }
+
+        function uid(prefix) {
+            return `${prefix}-${Date.now().toString(36).slice(-4).toUpperCase()}${Math.floor(10 + Math.random() * 89)}`;
+        }
+
+        function isAdmin() {
+            return currentUser && currentUser.role === 'Admin';
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window._toastT);
+            window._toastT = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        // Default Pre-seeded Data
+        function getDefaultUsers() {
+            return [
+                { id: 'admin', password: 'admin123', name: 'System Admin', role: 'Admin', active: true },
+                { id: 'staff1', password: 'staff123', name: 'Aarav Sharma', role: 'Staff', active: true },
+                { id: 'staff2', password: 'staff123', name: 'Priya Patel', role: 'Staff', active: true }
+            ];
+        }
+
+        function seedInitialData() {
+            const today = todayStr();
+            data = {
+                hasSampleData: true,
+                users: getDefaultUsers(),
+                clients: [
+                    { id: 'CL-101', name: 'Ramesh Shrestha', company: 'Koshi Traders Pvt. Ltd.', phone: '9842100112', email: 'ramesh@koshitraders.np', status: 'Active', openingBalance: 10000, notes: 'Key wholesale buyer' },
+                    { id: 'CL-102', name: 'Sita Adhikari', company: 'Sagarmatha Mart', phone: '9801122334', email: 'sita@sagarmathamart.np', status: 'Active', openingBalance: 0, notes: 'Monthly billing cycle' },
+                    { id: 'CL-103', name: 'Bikram Rai', company: 'Eastern Tech Solutions', phone: '9852044556', email: 'bikram@easterntech.np', status: 'Follow-up', openingBalance: 0, notes: 'Requested renewal quote' }
+                ],
+                transactions: [
+                    { id: 'TX-201', date: today, clientId: 'CL-101', type: 'Invoice / Charge', method: 'Bank Transfer', ref: 'INV-1001', amount: 45000, notes: 'Monthly supply batch', recordedBy: 'admin', recordedByName: 'System Admin' },
+                    { id: 'TX-202', date: today, clientId: 'CL-101', type: 'Payment Received', method: 'eSewa', ref: 'RCPT-401', amount: 25000, notes: 'Partial payment via eSewa', recordedBy: 'staff1', recordedByName: 'Aarav Sharma' },
+                    { id: 'TX-203', date: today, clientId: 'CL-102', type: 'Invoice / Charge', method: 'Cash', ref: 'INV-1002', amount: 18500, notes: 'Retail packaging order', recordedBy: 'staff2', recordedByName: 'Priya Patel' },
+                    { id: 'TX-204', date: today, clientId: 'CL-102', type: 'Payment Received', method: 'Khalti', ref: 'RCPT-402', amount: 18500, notes: 'Full settlement on delivery', recordedBy: 'staff2', recordedByName: 'Priya Patel' }
+                ],
+                updates: [
+                    { id: 'UP-301', date: today, clientId: 'CL-101', type: 'Call', notes: 'Confirmed partial payment; remaining balance promised next Tuesday.', nextFollowUp: today, loggedBy: 'staff1', loggedByName: 'Aarav Sharma' },
+                    { id: 'UP-302', date: today, clientId: 'CL-103', type: 'Follow-up', notes: 'Sent revised service quote for Q1 renewal.', nextFollowUp: '', loggedBy: 'staff2', loggedByName: 'Priya Patel' }
+                ],
+                auditLog: [
+                    { id: 'AU-1', timestamp: nowTimestamp(), userId: 'admin', userName: 'System Admin', role: 'Admin', action: 'DATA_INIT', entity: 'System', summary: 'Initialized LedgerPulse Business with default accounts and sample business records.' },
+                    { id: 'AU-2', timestamp: nowTimestamp(), userId: 'staff1', userName: 'Aarav Sharma', role: 'Staff', action: 'TRANSACTION_CREATE', entity: 'Transaction', summary: 'Recorded Payment Received of Rs. 25,000.00 for Ramesh Shrestha (Ref: RCPT-401).' }
+                ]
+            };
+            saveData();
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    data = JSON.parse(raw);
+                    if (!Array.isArray(data.users) || data.users.length === 0) {
+                        data.users = getDefaultUsers();
+                    }
+                } else {
+                    seedInitialData();
+                }
+            } catch (e) {
+                seedInitialData();
+            }
+
+            // Restore session
+            try {
+                const savedUserId = localStorage.getItem(SESSION_KEY);
+                if (savedUserId) {
+                    const u = data.users.find(x => x.id === savedUserId && x.active);
+                    if (u) {
+                        currentUser = u;
+                        enterApp();
+                        return;
+                    }
+                }
+            } catch (e) {}
+
+            showLogin();
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        // Immutable Audit Logger
+        function logAudit(action, entity, summary, overrideUser = null) {
+            const u = overrideUser || currentUser || { id: 'system', name: 'System', role: 'System' };
+            data.auditLog.unshift({
+                id: uid('AU'),
+                timestamp: nowTimestamp(),
+                userId: u.id,
+                userName: u.name,
+                role: u.role,
+                action,
+                entity,
+                summary
+            });
+            saveData();
+        }
+
+        // ==================== AUTHENTICATION ====================
+        function fillLogin(id, pass) {
+            document.getElementById('login-userid').value = id;
+            document.getElementById('login-password').value = pass;
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        function showLogin() {
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('app-shell').classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const id = document.getElementById('login-userid').value.trim();
+            const pass = document.getElementById('login-password').value;
+            const errBox = document.getElementById('login-error');
+            const errText = document.getElementById('login-error-text');
+
+            const user = data.users.find(u => u.id.toLowerCase() === id.toLowerCase());
+            if (!user || user.password !== pass) {
+                errText.textContent = 'Invalid User ID or Password.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            if (!user.active) {
+                errText.textContent = 'This account has been deactivated by an Admin.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            errBox.classList.add('hidden');
+            currentUser = user;
+            localStorage.setItem(SESSION_KEY, user.id);
+            logAudit('LOGIN', 'Session', `User ${user.id} (${user.name}) signed in.`, user);
+            document.getElementById('login-form').reset();
+            enterApp();
+        }
+
+        function handleLogout() {
+            if (currentUser) {
+                logAudit('LOGOUT', 'Session', `User ${currentUser.id} (${currentUser.name}) signed out.`);
+            }
+            currentUser = null;
+            localStorage.removeItem(SESSION_KEY);
+            showLogin();
+        }
+
+        function enterApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            document.getElementById('header-date').textContent = todayStr();
+            document.getElementById('header-user-name').textContent = currentUser.name;
+            document.getElementById('header-user-id').textContent = currentUser.id;
+
+            const badge = document.getElementById('header-role-badge');
+            badge.textContent = currentUser.role.toUpperCase();
+            badge.className = isAdmin()
+                ? 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-400 text-slate-900'
+                : 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-400 text-slate-900';
+
+            // RBAC UI Visibility
+            document.getElementById('nav-admin').classList.toggle('hidden', !isAdmin());
+            document.getElementById('nav-audit-label').textContent = isAdmin() ? 'Audit Log' : 'My Activity';
+            document.getElementById('audit-heading').textContent = isAdmin() ? 'Immutable System Audit Log' : 'My Activity History (Read-Only)';
+            document.getElementById('audit-sub').textContent = isAdmin()
+                ? 'Full audit trail of every action performed by all users.'
+                : 'Showing only actions recorded by your User ID.';
+            document.getElementById('sample-clear-wrap').classList.toggle('hidden', !(isAdmin() && data.hasSampleData));
+
+            document.getElementById('role-strip-text').innerHTML = isAdmin()
+                ? `<i data-lucide="shield-check" class="w-3.5 h-3.5 text-corp-700"></i> <strong>Admin Mode:</strong> Full access to Clients, Transactions, Updates, Users, Backups &amp; Full Audit Log.`
+                : `<i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-700"></i> <strong>Staff Mode (${esc(currentUser.id)}):</strong> You can add/update Clients and log Transactions &amp; Daily Updates. Deletions, editing others' entries, and Admin Panel are restricted to Admin.`;
+
+            switchTab('dashboard');
+            renderAll();
+        }
+
+        // ==================== NAVIGATION ====================
+        function switchTab(tab) {
+            if (tab === 'admin' && !isAdmin()) {
+                showToast('Access restricted to Admin.');
+                return;
+            }
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                if (btn.id === 'nav-admin' && !isAdmin()) return;
+                btn.className = 'nav-tab px-3 py-1.5 rounded flex items-center gap-1.5 whitespace-nowrap text-sky-100 hover:bg-white/10';
+            });
+            document.getElementById(`nav-${tab}`).className = 'nav-tab px-3 py-1.5 rounded flex items-center gap-1.5 whitespace-nowrap bg-white text-corp-800 shadow-sm';
+            lucide.createIcons();
+        }
+
+        // ==================== CALCULATIONS & MASTER RENDER ====================
+        function getClientSummary(clientId) {
+            const c = data.clients.find(x => x.id === clientId);
+            const opening = c ? (Number(c.openingBalance) || 0) : 0;
+            let billed = opening > 0 ? opening : 0;
+            let paid = opening < 0 ? Math.abs(opening) : 0;
+            data.transactions.filter(t => t.clientId === clientId).forEach(t => {
+                const amt = Number(t.amount) || 0;
+                if (DEBIT_TYPES.includes(t.type)) billed += amt; else paid += amt;
+            });
+            return { opening, billed, paid, balance: billed - paid };
+        }
+
+        function renderAll() {
+            if (!currentUser) return;
+            renderKPIs();
+            populateDropdowns();
+            renderDashboard();
+            renderClients();
+            renderTransactions();
+            renderUpdates();
+            renderAudit();
+            if (isAdmin()) renderUsers();
+            if (activeStmtClientId) renderStatement(activeStmtClientId);
+            document.getElementById('sample-clear-wrap').classList.toggle('hidden', !(isAdmin() && data.hasSampleData));
+            lucide.createIcons();
+        }
+
+        function renderKPIs() {
+            const today = todayStr();
+            let billed = 0, paid = 0;
+            data.clients.forEach(c => {
+                const op = Number(c.openingBalance) || 0;
+                if (op > 0) billed += op; else paid += Math.abs(op);
+            });
+            data.transactions.forEach(t => {
+                if (DEBIT_TYPES.includes(t.type)) billed += Number(t.amount) || 0;
+                else paid += Number(t.amount) || 0;
+            });
+            const todayEntries = data.transactions.filter(t => t.date === today).length + data.updates.filter(u => u.date === today).length;
+
+            document.getElementById('kpi-clients').textContent = data.clients.length;
+            document.getElementById('kpi-billed').textContent = money(billed);
+            document.getElementById('kpi-received').textContent = money(paid);
+            document.getElementById('kpi-due').textContent = money(billed - paid);
+            document.getElementById('kpi-today').textContent = todayEntries;
+        }
+
+        function populateDropdowns() {
+            const cOpts = data.clients.map(c => `<option value="${c.id}">${esc(c.name)}${c.company ? ' (' + esc(c.company) + ')' : ''}</option>`).join('');
+            document.getElementById('tx-client-id').innerHTML = `<option value="">Select client...</option>` + cOpts;
+            document.getElementById('upd-client-id').innerHTML = `<option value="">Select client...</option>` + cOpts;
+
+            const fClient = document.getElementById('tx-filter-client');
+            const fClientVal = fClient.value;
+            fClient.innerHTML = `<option value="ALL">All Clients</option>` + cOpts;
+            if (fClientVal) fClient.value = fClientVal;
+
+            const uOpts = data.users.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.id)})</option>`).join('');
+            const fTxUser = document.getElementById('tx-filter-user');
+            const fTxUserVal = fTxUser.value;
+            fTxUser.innerHTML = `<option value="ALL">All Users</option>` + uOpts;
+            if (fTxUserVal) fTxUser.value = fTxUserVal;
+
+            const fAuditUser = document.getElementById('audit-filter-user');
+            const fAuditVal = fAuditUser.value;
+            fAuditUser.innerHTML = `<option value="ALL">All Users</option>` + uOpts;
+            if (fAuditVal) fAuditUser.value = fAuditVal;
+            fAuditUser.classList.toggle('hidden', !isAdmin());
+        }
+
+        function statusBadge(s) {
+            const map = {
+                'Active': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'Lead': 'bg-sky-50 text-sky-700 border-sky-200',
+                'Follow-up': 'bg-amber-50 text-amber-700 border-amber-200',
+                'Inactive': 'bg-slate-100 text-slate-600 border-slate-200'
+            };
+            return `<span class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase rounded border ${map[s] || map['Inactive']}">${esc(s)}</span>`;
+        }
+
+        function renderDashboard() {
+            const rows = data.clients.slice(0, 8);
+            document.getElementById('dash-clients-tbody').innerHTML = rows.length ? rows.map(c => {
+                const s = getClientSummary(c.id);
+                return `<tr class="hover:bg-slate-50">
+                    <td class="py-2 px-3">
+                        <button onclick="openStatement('${c.id}')" class="font-semibold text-slate-900 hover:text-corp-700 hover:underline text-left">${esc(c.name)}</button>
+                        ${c.company ? `<div class="text-[10px] text-slate-400">${esc(c.company)}</div>` : ''}
+                    </td>
+                    <td class="py-2 px-3">${statusBadge(c.status)}</td>
+                    <td class="py-2 px-3 text-right tabular text-slate-700">${money(s.billed)}</td>
+                    <td class="py-2 px-3 text-right tabular text-emerald-700">${money(s.paid)}</td>
+                    <td class="py-2 px-3 text-right tabular font-bold ${s.balance > 0 ? 'text-amber-700' : 'text-emerald-700'}">${money(s.balance)}</td>
+                    <td class="py-2 px-3 text-right"><button onclick="openStatement('${c.id}')" class="text-[11px] font-semibold text-corp-700 hover:underline">Statement</button></td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No clients recorded yet.</td></tr>`;
+
+            const feed = isAdmin() ? data.auditLog : data.auditLog.filter(a => a.userId === currentUser.id);
+            document.getElementById('dash-audit-feed').innerHTML = feed.slice(0, 10).map(a => `
+                <div class="p-3 hover:bg-slate-50 text-xs space-y-0.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-800">${esc(a.userName)} <span class="font-mono font-normal text-[10px] text-slate-400">(${esc(a.userId)})</span></span>
+                        <span class="text-[10px] text-slate-400 tabular">${esc(a.timestamp.split(' ')[1] || a.timestamp)}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600">${esc(a.summary)}</p>
+                </div>
+            `).join('') || `<div class="p-6 text-center text-xs text-slate-400">No activity recorded yet.</div>`;
+        }
+
+        function renderClients() {
+            const q = document.getElementById('client-search').value.toLowerCase().trim();
+            const fStatus = document.getElementById('client-status-filter').value;
+            const list = data.clients.filter(c => {
+                if (fStatus !== 'ALL' && c.status !== fStatus) return false;
+                if (!q) return true;
+                return `${c.name} ${c.company} ${c.phone} ${c.email}`.toLowerCase().includes(q);
+            });
+
+            document.getElementById('clients-tbody').innerHTML = list.length ? list.map(c => {
+                const s = getClientSummary(c.id);
+                return `<tr class="hover:bg-slate-50">
+                    <td class="py-2 px-3 border-r border-slate-100">
+                        <button onclick="openStatement('${c.id}')" class="font-bold text-slate-900 hover:text-corp-700 hover:underline text-left">${esc(c.name)}</button>
+                        ${c.company ? `<div class="text-[10px] text-slate-500">${esc(c.company)}</div>` : ''}
+                    </td>
+                    <td class="py-2 px-3 border-r border-slate-100 text-slate-600">${esc(c.phone || '')}${c.email ? `<div class="text-[10px] text-slate-400">${esc(c.email)}</div>` : ''}</td>
+                    <td class="py-2 px-3 border-r border-slate-100">${statusBadge(c.status)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 text-right tabular text-slate-500">${money(c.openingBalance)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 text-right tabular text-slate-800">${money(s.billed)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 text-right tabular text-emerald-700">${money(s.paid)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 text-right tabular font-bold ${s.balance > 0 ? 'text-amber-700' : 'text-emerald-700'}">${money(s.balance)}</td>
+                    <td class="py-2 px-3 text-right whitespace-nowrap space-x-1">
+                        <button onclick="openTxModal(null,'${c.id}')" class="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded hover:bg-emerald-100">+ Txn</button>
+                        <button onclick="openUpdateModal('${c.id}')" class="px-2 py-0.5 text-[10px] font-bold bg-corp-50 text-corp-700 border border-corp-200 rounded hover:bg-corp-100">+ Update</button>
+                        <button onclick="openStatement('${c.id}')" class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300 rounded hover:bg-slate-200">Statement</button>
+                        <button onclick="openClientModal('${c.id}')" class="p-1 text-slate-400 hover:text-corp-700" title="Edit Client"><i data-lucide="pencil" class="w-3.5 h-3.5 inline"></i></button>
+                        ${isAdmin() ? `<button onclick="confirmDeleteClient('${c.id}')" class="p-1 text-slate-400 hover:text-rose-600" title="Delete (Admin)"><i data-lucide="trash-2" class="w-3.5 h-3.5 inline"></i></button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="8" class="py-8 text-center text-slate-400">No clients match your search.</td></tr>`;
+        }
+
+        function clearTxFilters() {
+            document.getElementById('tx-search').value = '';
+            document.getElementById('tx-filter-client').value = 'ALL';
+            document.getElementById('tx-filter-type').value = 'ALL';
+            document.getElementById('tx-filter-method').value = 'ALL';
+            document.getElementById('tx-filter-user').value = 'ALL';
+            document.getElementById('tx-filter-date').value = '';
+            renderTransactions();
+        }
+
+        function renderTransactions() {
+            const q = document.getElementById('tx-search').value.toLowerCase().trim();
+            const fC = document.getElementById('tx-filter-client').value;
+            const fT = document.getElementById('tx-filter-type').value;
+            const fM = document.getElementById('tx-filter-method').value;
+            const fU = document.getElementById('tx-filter-user').value;
+            const fD = document.getElementById('tx-filter-date').value;
+
+            const list = data.transactions.filter(t => {
+                if (fC !== 'ALL' && t.clientId !== fC) return false;
+                if (fT !== 'ALL' && t.type !== fT) return false;
+                if (fM !== 'ALL' && t.method !== fM) return false;
+                if (fU !== 'ALL' && t.recordedBy !== fU) return false;
+                if (fD && t.date !== fD) return false;
+                if (q) {
+                    const c = data.clients.find(x => x.id === t.clientId);
+                    if (!`${c ? c.name : ''} ${t.ref} ${t.notes} ${t.type} ${t.method}`.toLowerCase().includes(q)) return false;
+                }
+                return true;
+            }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || '').localeCompare(a.id || ''));
+
+            document.getElementById('tx-tbody').innerHTML = list.length ? list.map(t => {
+                const c = data.clients.find(x => x.id === t.clientId);
+                const isDr = DEBIT_TYPES.includes(t.type);
+                return `<tr class="hover:bg-slate-50">
+                    <td class="py-2 px-3 border-r border-slate-100 whitespace-nowrap tabular">${esc(t.date)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 font-semibold"><button onclick="openStatement('${t.clientId}')" class="hover:underline text-slate-900">${esc(c ? c.name : 'Deleted Client')}</button></td>
+                    <td class="py-2 px-3 border-r border-slate-100"><span class="px-2 py-0.5 text-[10px] font-bold rounded border ${isDr ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">${esc(t.type)}</span></td>
+                    <td class="py-2 px-3 border-r border-slate-100 font-mono text-slate-500">${esc(t.ref || '—')}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 text-slate-600">${esc(t.method || '—')}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 text-right tabular font-bold ${isDr ? 'text-slate-900' : 'text-emerald-700'}">${isDr ? '+' : '−'} ${money(t.amount)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100"><span class="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">${esc(t.recordedBy)}</span></td>
+                    <td class="py-2 px-3 text-right whitespace-nowrap">
+                        ${isAdmin() ? `
+                            <button onclick="openTxModal('${t.id}')" class="p-1 text-slate-400 hover:text-corp-700" title="Edit (Admin)"><i data-lucide="pencil" class="w-3.5 h-3.5 inline"></i></button>
+                            <button onclick="confirmDeleteTx('${t.id}')" class="p-1 text-slate-400 hover:text-rose-600" title="Delete (Admin)"><i data-lucide="trash-2" class="w-3.5 h-3.5 inline"></i></button>
+                        ` : `<span class="text-[10px] text-slate-400 italic">Admin only</span>`}
+                    </td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="8" class="py-8 text-center text-slate-400">No transactions found.</td></tr>`;
+        }
+
+        function renderUpdates() {
+            const q = document.getElementById('upd-search').value.toLowerCase().trim();
+            const fT = document.getElementById('upd-filter-type').value;
+            const fD = document.getElementById('upd-filter-date').value;
+
+            const list = data.updates.filter(u => {
+                if (fT !== 'ALL' && u.type !== fT) return false;
+                if (fD && u.date !== fD) return false;
+                if (q) {
+                    const c = data.clients.find(x => x.id === u.clientId);
+                    if (!`${c ? c.name : ''} ${u.notes} ${u.type}`.toLowerCase().includes(q)) return false;
+                }
+                return true;
+            }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || '').localeCompare(a.id || ''));
+
+            document.getElementById('updates-tbody').innerHTML = list.length ? list.map(u => {
+                const c = data.clients.find(x => x.id === u.clientId);
+                return `<tr class="hover:bg-slate-50">
+                    <td class="py-2 px-3 border-r border-slate-100 whitespace-nowrap tabular">${esc(u.date)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 font-semibold">${esc(c ? c.name : 'Deleted Client')}</td>
+                    <td class="py-2 px-3 border-r border-slate-100"><span class="px-2 py-0.5 text-[10px] font-bold bg-corp-50 text-corp-800 border border-corp-200 rounded">${esc(u.type)}</span></td>
+                    <td class="py-2 px-3 border-r border-slate-100 text-slate-700">${esc(u.notes)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 tabular text-amber-700 font-medium">${esc(u.nextFollowUp || '—')}</td>
+                    <td class="py-2 px-3 border-r border-slate-100"><span class="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">${esc(u.loggedBy)}</span></td>
+                    <td class="py-2 px-3 text-right whitespace-nowrap">
+                        ${isAdmin() ? `<button onclick="confirmDeleteUpdate('${u.id}')" class="p-1 text-slate-400 hover:text-rose-600" title="Delete (Admin)"><i data-lucide="trash-2" class="w-3.5 h-3.5 inline"></i></button>` : `<span class="text-[10px] text-slate-400 italic">Locked</span>`}
+                    </td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400">No daily updates recorded.</td></tr>`;
+        }
+
+        function renderAudit() {
+            const q = document.getElementById('audit-search').value.toLowerCase().trim();
+            const fU = document.getElementById('audit-filter-user').value;
+            const fA = document.getElementById('audit-filter-action').value;
+            const fD = document.getElementById('audit-filter-date').value;
+
+            const list = data.auditLog.filter(a => {
+                if (!isAdmin() && a.userId !== currentUser.id) return false;
+                if (isAdmin() && fU !== 'ALL' && a.userId !== fU) return false;
+                if (fA !== 'ALL' && !a.action.startsWith(fA) && !(fA === 'LOGIN' && a.action === 'LOGOUT')) return false;
+                if (fD && !a.timestamp.startsWith(fD)) return false;
+                if (q && !`${a.summary} ${a.userId} ${a.userName} ${a.action} ${a.entity}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            document.getElementById('audit-tbody').innerHTML = list.length ? list.map(a => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2 px-3 border-r border-slate-100 whitespace-nowrap font-mono text-[11px] text-slate-500">${esc(a.timestamp)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 whitespace-nowrap"><strong class="text-slate-900">${esc(a.userName)}</strong> <span class="font-mono text-[10px] text-slate-400">(${esc(a.userId)})</span></td>
+                    <td class="py-2 px-3 border-r border-slate-100"><span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${a.role === 'Admin' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${esc(a.role)}</span></td>
+                    <td class="py-2 px-3 border-r border-slate-100 font-mono text-[10px] font-semibold text-corp-700">${esc(a.action)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 text-slate-600">${esc(a.entity)}</td>
+                    <td class="py-2 px-3 text-slate-700">${esc(a.summary)}</td>
+                </tr>
+            `).join('') : `<tr><td colspan="6" class="py-8 text-center text-slate-400">No audit entries match your filters.</td></tr>`;
+        }
+
+        function renderUsers() {
+            document.getElementById('users-tbody').innerHTML = data.users.map(u => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2 px-3 border-r border-slate-100 font-mono font-bold text-corp-700">${esc(u.id)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100 font-semibold text-slate-900">${esc(u.name)}</td>
+                    <td class="py-2 px-3 border-r border-slate-100">
+                        <select onchange="changeUserRole('${u.id}', this.value)" ${u.id === currentUser.id ? 'disabled' : ''} class="text-xs border border-slate-300 rounded px-2 py-0.5 bg-white">
+                            <option value="Staff" ${u.role === 'Staff' ? 'selected' : ''}>Staff</option>
+                            <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>Admin</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-3 border-r border-slate-100">
+                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded border ${u.active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}">${u.active ? 'Active' : 'Inactive'}</span>
+                    </td>
+                    <td class="py-2 px-3 text-right whitespace-nowrap space-x-1">
+                        <button onclick="openResetPassword('${u.id}','${esc(u.name)}')" class="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded">Reset Password</button>
+                        ${u.id !== currentUser.id ? `<button onclick="toggleUserActive('${u.id}')" class="px-2 py-0.5 text-[10px] font-semibold rounded border ${u.active ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">${u.active ? 'Deactivate' : 'Activate'}</button>` : '<span class="text-[10px] text-slate-400 italic px-2">Current User</span>'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ==================== STATEMENT MODAL ====================
+        function openStatement(clientId) {
+            activeStmtClientId = clientId;
+            renderStatement(clientId);
+            document.getElementById('statement-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function renderStatement(clientId) {
+            const c = data.clients.find(x => x.id === clientId);
+            if (!c) return;
+            const s = getClientSummary(clientId);
+            document.getElementById('stmt-name').textContent = c.name;
+            document.getElementById('stmt-meta').textContent = [c.company, c.phone, c.email, c.status].filter(Boolean).join(' • ');
+            document.getElementById('stmt-date').textContent = todayStr();
+            document.getElementById('stmt-billed').textContent = money(s.billed);
+            document.getElementById('stmt-paid').textContent = money(s.paid);
+            document.getElementById('stmt-balance').textContent = money(s.balance);
+
+            const txs = data.transactions.filter(t => t.clientId === clientId).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            let running = s.opening;
+            const rows = [];
+            if (running !== 0) {
+                rows.push(`<tr class="bg-slate-50"><td class="py-2 px-3">—</td><td class="py-2 px-3 font-semibold">Opening Balance</td><td class="py-2 px-3">—</td><td class="py-2 px-3">—</td><td class="py-2 px-3 text-right tabular">${running > 0 ? money(running) : '—'}</td><td class="py-2 px-3 text-right tabular">${running < 0 ? money(Math.abs(running)) : '—'}</td><td class="py-2 px-3 text-right tabular font-bold">${money(running)}</td></tr>`);
+            }
+            txs.forEach(t => {
+                const isDr = DEBIT_TYPES.includes(t.type);
+                running += isDr ? Number(t.amount) : -Number(t.amount);
+                rows.push(`<tr>
+                    <td class="py-2 px-3 whitespace-nowrap tabular">${esc(t.date)}</td>
+                    <td class="py-2 px-3"><strong>${esc(t.type)}</strong> <span class="text-slate-400">(${esc(t.method)})</span>${t.notes ? `<div class="text-[10px] text-slate-500">${esc(t.notes)}</div>` : ''}</td>
+                    <td class="py-2 px-3 font-mono text-slate-500">${esc(t.ref || '—')}</td>
+                    <td class="py-2 px-3 font-mono text-[10px] text-slate-500">${esc(t.recordedBy)}</td>
+                    <td class="py-2 px-3 text-right tabular">${isDr ? money(t.amount) : '—'}</td>
+                    <td class="py-2 px-3 text-right tabular text-emerald-700">${!isDr ? money(t.amount) : '—'}</td>
+                    <td class="py-2 px-3 text-right tabular font-bold ${running > 0 ? 'text-amber-700' : 'text-emerald-700'}">${money(running)}</td>
+                </tr>`);
+            });
+            document.getElementById('stmt-tbody').innerHTML = rows.length ? rows.join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No transactions yet.</td></tr>`;
+        }
+
+        // ==================== CRUD HANDLERS ====================
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function openClientModal(editId = null) {
+            document.getElementById('client-form').reset();
+            if (editId) {
+                const c = data.clients.find(x => x.id === editId);
+                if (!c) return;
+                document.getElementById('client-modal-title').textContent = 'Edit Client';
+                document.getElementById('client-id').value = c.id;
+                document.getElementById('client-name').value = c.name;
+                document.getElementById('client-company').value = c.company || '';
+                document.getElementById('client-phone').value = c.phone || '';
+                document.getElementById('client-email').value = c.email || '';
+                document.getElementById('client-status').value = c.status || 'Active';
+                document.getElementById('client-opening').value = c.openingBalance || 0;
+                document.getElementById('client-notes').value = c.notes || '';
+            } else {
+                document.getElementById('client-modal-title').textContent = 'Add New Client';
+                document.getElementById('client-id').value = '';
+            }
+            document.getElementById('client-modal').classList.remove('hidden');
+        }
+
+        function handleClientSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('client-id').value;
+            const obj = {
+                id: id || uid('CL'),
+                name: document.getElementById('client-name').value.trim(),
+                company: document.getElementById('client-company').value.trim(),
+                phone: document.getElementById('client-phone').value.trim(),
+                email: document.getElementById('client-email').value.trim(),
+                status: document.getElementById('client-status').value,
+                openingBalance: Number(document.getElementById('client-opening').value) || 0,
+                notes: document.getElementById('client-notes').value.trim()
+            };
+            if (id) {
+                const idx = data.clients.findIndex(x => x.id === id);
+                if (idx !== -1) data.clients[idx] = obj;
+                logAudit('CLIENT_UPDATE', 'Client', `Updated client "${obj.name}" (${obj.id}), status: ${obj.status}.`);
+                showToast('Client updated.');
+            } else {
+                data.clients.push(obj);
+                logAudit('CLIENT_CREATE', 'Client', `Created client "${obj.name}" (${obj.id}) with status ${obj.status}.`);
+                showToast('Client added.');
+            }
+            saveData(); renderAll(); closeModal('client-modal');
+        }
+
+        function openTxModal(editId = null, prefillClientId = null) {
+            document.getElementById('tx-form').reset();
+            if (editId) {
+                if (!isAdmin()) return showToast('Only Admin can edit transactions.');
+                const t = data.transactions.find(x => x.id === editId);
+                if (!t) return;
+                document.getElementById('tx-modal-title').textContent = 'Edit Transaction (Admin)';
+                document.getElementById('tx-id').value = t.id;
+                document.getElementById('tx-date').value = t.date;
+                document.getElementById('tx-client-id').value = t.clientId;
+                document.getElementById('tx-type').value = t.type;
+                document.getElementById('tx-amount').value = t.amount;
+                document.getElementById('tx-method').value = t.method || 'Bank Transfer';
+                document.getElementById('tx-ref').value = t.ref || '';
+                document.getElementById('tx-notes').value = t.notes || '';
+            } else {
+                document.getElementById('tx-modal-title').textContent = 'Record Transaction';
+                document.getElementById('tx-id').value = '';
+                document.getElementById('tx-date').value = todayStr();
+                if (prefillClientId) document.getElementById('tx-client-id').value = prefillClientId;
+            }
+            document.getElementById('tx-modal').classList.remove('hidden');
+        }
+
+        function handleTxSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('tx-id').value;
+            if (id && !isAdmin()) return showToast('Only Admin can edit transactions.');
+            const clientId = document.getElementById('tx-client-id').value;
+            const c = data.clients.find(x => x.id === clientId);
+            const obj = {
+                id: id || uid('TX'),
+                date: document.getElementById('tx-date').value,
+                clientId,
+                type: document.getElementById('tx-type').value,
+                amount: Number(document.getElementById('tx-amount').value) || 0,
+                method: document.getElementById('tx-method').value,
+                ref: document.getElementById('tx-ref').value.trim(),
+                notes: document.getElementById('tx-notes').value.trim(),
+                recordedBy: currentUser.id,
+                recordedByName: currentUser.name
+            };
+            if (id) {
+                const idx = data.transactions.findIndex(x => x.id === id);
+                if (idx !== -1) data.transactions[idx] = { ...data.transactions[idx], ...obj, recordedBy: data.transactions[idx].recordedBy, recordedByName: data.transactions[idx].recordedByName };
+                logAudit('TRANSACTION_EDIT', 'Transaction', `Edited ${obj.type} (${obj.id}) for ${c ? c.name : clientId}: ${money(obj.amount)}.`);
+                showToast('Transaction updated.');
+            } else {
+                data.transactions.push(obj);
+                logAudit('TRANSACTION_CREATE', 'Transaction', `Recorded ${obj.type} of ${money(obj.amount)} for ${c ? c.name : clientId} (${obj.method}${obj.ref ? ', Ref: ' + obj.ref : ''}).`);
+                showToast('Transaction recorded.');
+            }
+            saveData(); renderAll(); closeModal('tx-modal');
+        }
+
+        function openUpdateModal(prefillClientId = null) {
+            document.getElementById('update-form').reset();
+            document.getElementById('upd-date').value = todayStr();
+            if (prefillClientId) document.getElementById('upd-client-id').value = prefillClientId;
+            document.getElementById('update-modal').classList.remove('hidden');
+        }
+
+        function handleUpdateSubmit(e) {
+            e.preventDefault();
+            const clientId = document.getElementById('upd-client-id').value;
+            const c = data.clients.find(x => x.id === clientId);
+            const obj = {
+                id: uid('UP'),
+                date: document.getElementById('upd-date').value,
+                clientId,
+                type: document.getElementById('upd-type').value,
+                notes: document.getElementById('upd-notes').value.trim(),
+                nextFollowUp: document.getElementById('upd-followup').value,
+                loggedBy: currentUser.id,
+                loggedByName: currentUser.name
+            };
+            data.updates.push(obj);
+            logAudit('UPDATE_CREATE', 'Daily Update', `Logged ${obj.type} for ${c ? c.name : clientId}: "${obj.notes.slice(0, 60)}"`);
+            saveData(); renderAll(); closeModal('update-modal');
+            showToast('Daily update logged.');
+        }
+
+        // ==================== ADMIN USER MANAGEMENT ====================
+        function openUserModal() {
+            if (!isAdmin()) return;
+            document.getElementById('user-form').reset();
+            document.getElementById('user-modal').classList.remove('hidden');
+        }
+
+        function handleUserSubmit(e) {
+            e.preventDefault();
+            if (!isAdmin()) return;
+            const id = document.getElementById('usr-id').value.trim().toLowerCase();
+            if (data.users.some(u => u.id.toLowerCase() === id)) {
+                return showToast('User ID already exists.');
+            }
+            const name = document.getElementById('usr-name').value.trim();
+            const password = document.getElementById('usr-pass').value;
+            const role = document.getElementById('usr-role').value;
+            data.users.push({ id, name, password, role, active: true });
+            logAudit('USER_CREATE', 'User', `Created ${role} account "${id}" (${name}).`);
+            saveData(); renderAll(); closeModal('user-modal');
+            showToast(`User ${id} created.`);
+        }
+
+        function changeUserRole(id, newRole) {
+            if (!isAdmin()) return;
+            const u = data.users.find(x => x.id === id);
+            if (!u) return;
+            u.role = newRole;
+            logAudit('USER_UPDATE', 'User', `Changed role of "${id}" to ${newRole}.`);
+            saveData(); renderAll(); showToast(`Updated ${id} to ${newRole}.`);
+        }
+
+        function toggleUserActive(id) {
+            if (!isAdmin() || id === currentUser.id) return;
+            const u = data.users.find(x => x.id === id);
+            if (!u) return;
+            u.active = !u.active;
+            logAudit('USER_STATUS', 'User', `${u.active ? 'Activated' : 'Deactivated'} user account "${id}".`);
+            saveData(); renderAll(); showToast(`User ${id} ${u.active ? 'activated' : 'deactivated'}.`);
+        }
+
+        function openResetPassword(id, name) {
+            document.getElementById('rp-userid').value = id;
+            document.getElementById('rp-username').textContent = `${name} (${id})`;
+            document.getElementById('rp-newpass').value = '';
+            document.getElementById('reset-pass-modal').classList.remove('hidden');
+        }
+
+        function handleResetPassword(e) {
+            e.preventDefault();
+            if (!isAdmin()) return;
+            const id = document.getElementById('rp-userid').value;
+            const newPass = document.getElementById('rp-newpass').value;
+            const u = data.users.find(x => x.id === id);
+            if (!u) return;
+            u.password = newPass;
+            logAudit('USER_PASSWORD_RESET', 'User', `Reset password for account "${id}".`);
+            saveData(); closeModal('reset-pass-modal');
+            showToast(`Password reset for ${id}.`);
+        }
+
+        // ==================== CONFIRM DELETES (ADMIN ONLY) ====================
+        let pendingConfirm = null;
+        function openConfirm(title, msg, fn) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-msg').textContent = msg;
+            pendingConfirm = fn;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        document.getElementById('confirm-ok-btn').onclick = () => {
+            if (pendingConfirm) pendingConfirm();
+            pendingConfirm = null;
+            closeModal('confirm-modal');
+        };
+
+        function confirmDeleteClient(id) {
+            if (!isAdmin()) return;
+            const c = data.clients.find(x => x.id === id);
+            openConfirm('Delete Client?', `Remove "${c ? c.name : id}" from directory?`, () => {
+                data.clients = data.clients.filter(x => x.id !== id);
+                logAudit('CLIENT_DELETE', 'Client', `Deleted client "${c ? c.name : id}" (${id}).`);
+                if (activeStmtClientId === id) { closeModal('statement-modal'); activeStmtClientId = null; }
+                saveData(); renderAll(); showToast('Client deleted.');
+            });
+        }
+
+        function confirmDeleteTx(id) {
+            if (!isAdmin()) return;
+            const t = data.transactions.find(x => x.id === id);
+            openConfirm('Delete Transaction?', `Permanently delete ${t ? t.type + ' (' + money(t.amount) + ')' : id}?`, () => {
+                data.transactions = data.transactions.filter(x => x.id !== id);
+                logAudit('TRANSACTION_DELETE', 'Transaction', `Deleted ${t ? t.type + ' ' + money(t.amount) + ' (' + t.id + ')' : id}.`);
+                saveData(); renderAll(); showToast('Transaction deleted.');
+            });
+        }
+
+        function confirmDeleteUpdate(id) {
+            if (!isAdmin()) return;
+            openConfirm('Delete Daily Update?', 'Remove this daily update log entry?', () => {
+                data.updates = data.updates.filter(x => x.id !== id);
+                logAudit('UPDATE_DELETE', 'Daily Update', `Deleted daily update (${id}).`);
+                saveData(); renderAll(); showToast('Update deleted.');
+            });
+        }
+
+        function confirmClearSampleData() {
+            if (!isAdmin()) return;
+            openConfirm('Clear Business Data?', 'Erase all clients, transactions, and daily updates (keeps user accounts & records this action in Audit Log)?', () => {
+                data.clients = [];
+                data.transactions = [];
+                data.updates = [];
+                data.hasSampleData = false;
+                logAudit('DATA_CLEAR', 'System', 'Cleared all clients, transactions, and daily updates.');
+                saveData(); renderAll(); showToast('Business data cleared.');
+            });
+        }
+
+        // ==================== EXPORTS & BACKUPS (ADMIN) ====================
+        function downloadFile(name, content, type) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([content], { type }));
+            a.download = name;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        }
+
+        function csvEscape(rows) {
+            return rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        }
+
+        function exportClientsCSV() {
+            if (!isAdmin()) return;
+            const h = ['ID', 'Name', 'Company', 'Phone', 'Email', 'Status', 'Opening', 'Billed', 'Paid', 'Net Balance'];
+            const r = data.clients.map(c => {
+                const s = getClientSummary(c.id);
+                return [c.id, c.name, c.company, c.phone, c.email, c.status, c.openingBalance, s.billed, s.paid, s.balance];
+            });
+            downloadFile(`ledgerpulse_clients_${todayStr()}.csv`, csvEscape([h, ...r]), 'text/csv');
+            logAudit('DATA_EXPORT', 'Client', 'Exported Clients CSV.');
+            renderAudit(); showToast('Clients CSV exported.');
+        }
+
+        function exportTransactionsCSV() {
+            if (!isAdmin()) return;
+            const h = ['Date', 'Client', 'Type', 'Ref #', 'Method', 'Amount', 'Recorded By', 'Notes'];
+            const r = data.transactions.map(t => {
+                const c = data.clients.find(x => x.id === t.clientId);
+                return [t.date, c ? c.name : '', t.type, t.ref, t.method, t.amount, t.recordedBy, t.notes];
+            });
+            downloadFile(`ledgerpulse_transactions_${todayStr()}.csv`, csvEscape([h, ...r]), 'text/csv');
+            logAudit('DATA_EXPORT', 'Transaction', 'Exported Transactions CSV.');
+            renderAudit(); showToast('Transactions CSV exported.');
+        }
+
+        function exportAuditCSV() {
+            if (!isAdmin()) return;
+            const h = ['Timestamp', 'User ID', 'User Name', 'Role', 'Action', 'Entity', 'Summary'];
+            const r = data.auditLog.map(a => [a.timestamp, a.userId, a.userName, a.role, a.action, a.entity, a.summary]);
+            downloadFile(`ledgerpulse_audit_${todayStr()}.csv`, csvEscape([h, ...r]), 'text/csv');
+            logAudit('DATA_EXPORT', 'Audit Log', 'Exported Audit Log CSV.');
+            renderAudit(); showToast('Audit Log CSV exported.');
+        }
+
+        function exportJSONBackup() {
+            if (!isAdmin()) return;
+            downloadFile(`ledgerpulse_business_backup_${todayStr()}.json`, JSON.stringify(data, null, 2), 'application/json');
+            logAudit('DATA_BACKUP', 'System', 'Downloaded full JSON system backup.');
+            renderAudit(); showToast('JSON backup downloaded.');
+        }
+
+        function handleJSONRestore(e) {
+            if (!isAdmin()) return;
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = evt => {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (Array.isArray(parsed.clients) && Array.isArray(parsed.transactions)) {
+                        data.clients = parsed.clients;
+                        data.transactions = parsed.transactions;
+                        data.updates = Array.isArray(parsed.updates) ? parsed.updates : [];
+                        if (Array.isArray(parsed.users) && parsed.users.length) data.users = parsed.users;
+                        if (Array.isArray(parsed.auditLog)) data.auditLog = parsed.auditLog;
+                        data.hasSampleData = false;
+                        logAudit('DATA_RESTORE', 'System', 'Restored system data from JSON backup.');
+                        saveData(); renderAll(); showToast('Backup restored successfully.');
+                    } else throw new Error();
+                } catch {
+                    showToast('Invalid JSON backup file.');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        // Launch
+        loadData();
+    </script>
+</body>
+</html>
